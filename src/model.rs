@@ -1,4 +1,8 @@
-//! The parsed workspace: elements, relationships and views. No drawing here.
+//! Resolved elements, relationships and C4 views.
+//!
+//! Use a [`Workspace`] as the owner of all three collections. Indices in a
+//! [`View`] refer to the full workspace, even if the view shows only a few
+//! elements. Reordering those collections invalidates the indices.
 
 /// An element’s role in the C4 hierarchy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -28,8 +32,8 @@ impl Kind {
 /// A named entity in the model.
 #[derive(Debug)]
 pub struct Element {
-    /// The author's identifier, or the names from the root joined by `/`.
-    /// Editing anything else in the workspace leaves it alone.
+    /// The explicit identifier in ASCII lowercase. Without an explicit identifier,
+    /// the key appends `/name` to the parent's key, or uses `/name` at the root.
     pub key: String,
     /// Role in the hierarchy.
     pub kind: Kind,
@@ -44,6 +48,11 @@ pub struct Element {
 }
 
 /// A directed relationship, explicit or implied by containment.
+///
+/// A link to a container also connects its source to the containing system
+/// unless that connection already exists or would link an element to itself
+/// or one of its own parts. Use the syntax tree to count only the arrows
+/// written in the source.
 #[derive(Debug)]
 pub struct Relationship {
     /// `from->to`, then `#2`, `#3` for further ones between the same pair.
@@ -72,6 +81,20 @@ pub enum Direction {
 }
 
 /// An ordered selection of workspace elements and relationships.
+///
+/// | DSL view | Scope | Starting selection for `include *` |
+/// | --- | --- | --- |
+/// | `systemContext` | Software system | The system |
+/// | `container` | Software system | Its containers |
+/// | `component` | Container | Its components |
+///
+/// The wildcard also includes directly connected neighbors allowed at the
+/// view's level. Named `include` and `exclude` statements run in source order.
+/// A view must contain at least one element. The result follows model order
+/// and keeps relationships only when both endpoints are visible.
+///
+/// `autoLayout` records a direction (`tb`, `bt`, `lr` or `rl`). The caller
+/// chooses how to position the elements.
 #[derive(Debug)]
 pub struct View {
     /// Declared or generated view key.
@@ -143,14 +166,17 @@ impl Workspace {
         });
     }
 
-    /// Whether a directed edge connects two element indices.
+    /// Whether an explicit or implied relationship goes from `from` to `to`.
+    /// This checks one hop, without following a chain of relationships.
     pub fn related(&self, from: usize, to: usize) -> bool {
         self.relationships
             .iter()
             .any(|r| r.from == from && r.to == to)
     }
 
-    /// The first view that opens up an element, if there is one.
+    /// The first container or component view scoped to this element, in
+    /// declaration order. Pass an element index, such as [`Relationship::to`].
+    /// A system context view never counts as a drill-down destination.
     pub fn inside(&self, element: usize) -> Option<&View> {
         self.views
             .iter()

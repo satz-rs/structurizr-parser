@@ -205,6 +205,36 @@ fn rows(source: &str) -> impl Iterator<Item = Row<'_>> {
 }
 
 /// Parses balanced statements without looking up element names or selecting views.
+///
+/// Write one statement per line. End a block opener with a separate `{` token
+/// and put its closing `}` on a line of its own. A trailing backslash joins
+/// the next trimmed line. The parser skips blank lines, whole lines starting
+/// with `#` or `//`, and whole-line `/* … */` comments.
+///
+/// # Recover the original token
+///
+/// [`Word::text`] contains the decoded text. Slice the original UTF-8 input
+/// with its byte range to recover the quotes. Columns count Unicode scalar
+/// values, so a column number cannot be used as a byte offset.
+///
+/// ```
+/// use structurizr_parser::parse;
+///
+/// let source = r#"reader = person "Zoë""#;
+/// let document = parse(source)?;
+/// let name = &document.statements[0].words[3];
+/// assert_eq!(name.text, "Zoë");
+/// assert_eq!(&source[name.span.start..name.span.end], r#""Zoë""#);
+/// assert_eq!((name.span.line, name.span.column), (1, 17));
+/// # Ok::<(), structurizr_parser::Problem>(())
+/// ```
+///
+/// # Errors
+///
+/// Returns a [`Problem`] for malformed syntax, including unmatched braces,
+/// unterminated strings and nesting beyond 32 blocks. A fragment such as
+/// the declaration above can parse successfully. Use [`crate::validate`]
+/// to require a complete workspace.
 pub fn parse(source: &str) -> Result<Document> {
     let mut rows = rows(source);
     let mut comment = None;
