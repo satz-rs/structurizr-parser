@@ -1,0 +1,18 @@
+[workspace]
+publish = false
+git_only = true
+release = true
+release_always = false
+features_always_increment_minor = true
+release_commits = '^(feat|fix)(\([^)]+\))?!?: |^[a-z]+(\([^)]+\))?!: |BREAKING[ -]CHANGE: '
+git_tag_name = "v{{ version }}"
+git_release_draft = true
+pr_name = "chore(release): v{{ version }}"
+
+[changelog]
+protect_breaking_commits = true
+commit_parsers = [
+    { message = "^feat", group = "Features" },
+    { message = "^fix", group = "Fixes" },
+    { message = ".*", group = "Other changes" },
+]

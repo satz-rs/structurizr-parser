@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest a change to structurizr-parser.
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. For security concerns, follow SECURITY.md instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What are you trying to do with your model?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what the example should parse or resolve to.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other approaches
+      description: What workarounds have you tried?
+    validations:
+      required: false

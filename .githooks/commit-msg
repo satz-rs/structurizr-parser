@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Git passes the local commit message file as the first argument.
+set -euo pipefail
+export LC_ALL=C
+subject=$(sed -n '1p' "$1")
+pattern='^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: [^[:space:]].*$'
+if [[ ! $subject =~ $pattern ]]; then
+  echo 'Expected a Conventional Commit, for example "fix(parser): preserve escaped quotes".' >&2
+  echo 'See CONTRIBUTING.md for allowed types and scopes.' >&2
+  exit 1
+fi

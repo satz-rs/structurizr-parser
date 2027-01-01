@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a problem with the Structurizr parser.
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. For security concerns, follow SECURITY.md instead.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal DSL example that can be shared publicly.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed result
+      description: Include the exact error or behavior. Redact private information.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and environment
+      description: List the crate version or commit and the Rust version.
+    validations:
+      required: true

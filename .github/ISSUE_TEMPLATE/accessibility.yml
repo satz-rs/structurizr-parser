@@ -1,0 +1,27 @@
+name: Accessibility barrier
+description: Tell us what got in the way.
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. For security concerns, follow SECURITY.md instead.
+  - type: textarea
+    id: task
+    attributes:
+      label: Task and barrier
+      description: Which command, example or page was difficult to use?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: What happened, and what would help?
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment
+      description: Include relevant tool versions if helpful. No personal details are necessary.
+    validations:
+      required: false

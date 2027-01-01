@@ -1,0 +1,159 @@
+//! The parsed workspace: elements, relationships and views. No drawing here.
+
+/// An element’s role in the C4 hierarchy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    /// A human actor.
+    Person,
+    /// A software system.
+    System,
+    /// An application or data store inside a system.
+    Container,
+    /// A component within a container.
+    Component,
+}
+
+impl Kind {
+    /// Human-readable name of this kind.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Person => "Person",
+            Self::System => "Software system",
+            Self::Container => "Container",
+            Self::Component => "Component",
+        }
+    }
+}
+
+/// A named entity in the model.
+#[derive(Debug)]
+pub struct Element {
+    /// The author's identifier, or the names from the root joined by `/`.
+    /// Editing anything else in the workspace leaves it alone.
+    pub key: String,
+    /// Role in the hierarchy.
+    pub kind: Kind,
+    /// Display name.
+    pub name: String,
+    /// Description or an empty string.
+    pub description: String,
+    /// Technology or an empty string.
+    pub technology: String,
+    /// Index of the containing element, if any.
+    pub parent: Option<usize>,
+}
+
+/// A directed relationship, explicit or implied by containment.
+#[derive(Debug)]
+pub struct Relationship {
+    /// `from->to`, then `#2`, `#3` for further ones between the same pair.
+    pub key: String,
+    /// Source index in the workspace elements.
+    pub from: usize,
+    /// Destination index in the workspace elements.
+    pub to: usize,
+    /// What the source does.
+    pub description: String,
+    /// Technology or protocol, when supplied.
+    pub technology: String,
+}
+
+/// Preferred flow for automatic layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    /// Top to bottom.
+    TopBottom,
+    /// Bottom to top.
+    BottomTop,
+    /// Left to right.
+    LeftRight,
+    /// Right to left.
+    RightLeft,
+}
+
+/// An ordered selection of workspace elements and relationships.
+#[derive(Debug)]
+pub struct View {
+    /// Declared or generated view key.
+    pub key: String,
+    /// The kind of element the view shows inside its scope.
+    pub level: Kind,
+    /// Index of the system or container being described.
+    pub scope: usize,
+    /// Declared or generated title.
+    pub title: String,
+    /// Requested flow direction.
+    pub direction: Direction,
+    /// Indices into the workspace elements.
+    pub elements: Vec<usize>,
+    /// Indices into the workspace relationships.
+    pub relationships: Vec<usize>,
+}
+
+/// A resolved model. All indices refer to vectors in this workspace.
+#[derive(Debug, Default)]
+pub struct Workspace {
+    /// Workspace name, or an empty string if omitted.
+    pub name: String,
+    /// Elements in declaration order.
+    pub elements: Vec<Element>,
+    /// Direct and implied edges in resolution order.
+    pub relationships: Vec<Relationship>,
+    /// Declared views in source order. May be empty.
+    pub views: Vec<View>,
+    /// Index of the declared default or first view. Absent for a model without views.
+    pub default_view: Option<usize>,
+}
+
+impl Workspace {
+    /// The element and everything that contains it, innermost first.
+    pub(crate) fn lineage(&self, element: usize) -> impl Iterator<Item = usize> + '_ {
+        std::iter::successors(Some(element), |&e| self.elements[e].parent)
+    }
+
+    /// Adds a relationship and the ones it implies between containing
+    /// elements, unless those already have one, as Structurizr does by default.
+    pub(crate) fn relate(&mut self, from: usize, to: usize, description: &str, technology: &str) {
+        self.add(from, to, description, technology);
+        let (sources, targets): (Vec<_>, Vec<_>) =
+            (self.lineage(from).collect(), self.lineage(to).collect());
+        for &a in &sources {
+            for &b in &targets {
+                let nested = sources.contains(&b) || targets.contains(&a);
+                if !nested && !self.related(a, b) {
+                    self.add(a, b, description, technology);
+                }
+            }
+        }
+    }
+
+    fn add(&mut self, from: usize, to: usize, description: &str, technology: &str) {
+        let pair = |r: &&Relationship| r.from == from && r.to == to;
+        let earlier = self.relationships.iter().filter(pair).count();
+        let mut key = format!("{}->{}", self.elements[from].key, self.elements[to].key);
+        if earlier > 0 {
+            key.push_str(&format!("#{}", earlier + 1));
+        }
+        self.relationships.push(Relationship {
+            key,
+            from,
+            to,
+            description: description.to_owned(),
+            technology: technology.to_owned(),
+        });
+    }
+
+    /// Whether a directed edge connects two element indices.
+    pub fn related(&self, from: usize, to: usize) -> bool {
+        self.relationships
+            .iter()
+            .any(|r| r.from == from && r.to == to)
+    }
+
+    /// The first view that opens up an element, if there is one.
+    pub fn inside(&self, element: usize) -> Option<&View> {
+        self.views
+            .iter()
+            .find(|v| v.scope == element && v.level != Kind::System)
+    }
+}

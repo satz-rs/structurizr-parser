@@ -1,0 +1,25 @@
+[package]
+name = "structurizr-parser"
+version = "0.1.0"
+edition = "2024"
+description = "Located syntax and semantic validation for a Structurizr DSL subset"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/satz-rs/structurizr-parser"
+readme = "README.md"
+keywords = ["structurizr", "parser", "c4", "architecture", "dsl"]
+categories = ["parser-implementations"]
+include = ["src/**", "examples/**", "tests/**", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE-*"]
+
+[workspace]
+
+[dependencies]
+winnow = "1.0.5"
+
+[dev-dependencies]
+rstest = { version = "0.29.1", default-features = false }
+
+[lints.clippy]
+unwrap_used = "deny"
+
+[lints.rust]
+missing_docs = "deny"
