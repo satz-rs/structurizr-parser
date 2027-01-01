@@ -1,8 +1,24 @@
 # structurizr-parser
 
-Read a Structurizr DSL workspace in Rust. Use the syntax tree to locate a
-statement in the source, or resolve the model to trace relationships and
-inspect the contents of a C4 view.
+Read a [Structurizr DSL](https://docs.structurizr.com/dsl) workspace in Rust.
+Use the syntax tree to point to a statement in a file, or use the resolved
+model to find out which systems communicate and what each C4 view shows.
+
+## Get started
+
+From a checkout, run the [example](examples/inspect.rs) and open the API guide.
+
+```sh
+cargo run --locked --example inspect
+cargo doc --locked --no-deps --open
+```
+
+The example resolves two elements and one view, then changes a relationship
+to point to an unknown identifier. The error on line 5 is intentional.
+
+To try the checkout in another Rust project, run
+`cargo add --path ../structurizr-parser` from that project. Adjust the path
+to match your checkout. The crate name in Rust uses an underscore.
 
 ## Find the target of a relationship
 
@@ -27,10 +43,6 @@ fn main() -> Result<(), Problem> {
 }
 ```
 
-Run `cargo run --locked --example inspect` from a checkout for a
-[complete example](examples/inspect.rs) with a view and a missing identifier.
-The [shop workspace](tests/fixtures/shop.dsl) shows all three view levels.
-
 ## What each step checks
 
 - `parse` returns a tree of statements and words. Source spans have zero-based
@@ -46,12 +58,28 @@ The [shop workspace](tests/fixtures/shop.dsl) shows all three view levels.
 
 ## Supported DSL
 
-The parser handles a subset of Structurizr DSL. It supports people, software
-systems, containers and components, plus system context, container and
-component views. See the [workspace tests](tests/workspace.rs) for examples
-of accepted and rejected statements. Nesting is limited to 32 blocks.
-Validation rejects external includes, scripts and workspace extension.
-The library reads only the text supplied by the caller.
+The parser handles a subset of the DSL. Write one statement per line,
+put the opening brace at the end of the statement and close each block
+on its own line. Nesting is limited to 32 blocks.
+
+| Construct | What the library does |
+| --- | --- |
+| `workspace` | Requires one `model` block. An optional `views` block follows it. |
+| `person`, `softwareSystem`, `container`, `component` | People and systems belong in the model. Systems contain containers, and containers contain components. |
+| Identifiers | Declare before use. Names such as `web_api` and `WEB_API` refer to the same identifier. |
+| `->` | Resolves a directed relationship. A link to a container can also imply a link to its system. |
+| `systemContext`, `container`, `component` views | The first two take a system as their scope. A component view takes a container. |
+| `include`, `exclude` | Select elements in statement order. The final view lists them in model order and keeps links whose endpoints are both visible. |
+| `autoLayout`, `title`, `default` | Records a preferred direction, view title and initial view. |
+
+The [shop workspace](tests/fixtures/shop.dsl) shows all three view levels.
+The customer uses the storefront, a container inside the shop. The context
+view shows the customer using the shop. Open the container view to see
+which part of the shop handles that interaction.
+
+The resolved model omits comments, styling tags and view descriptions.
+Validation rejects `styles`, themes, deployment views, external includes,
+scripts and workspace extension. The library reads only the supplied text.
 
 Diagram layout, SVG generation and interactive controls belong to the
 [Satz Structurizr plugin](https://github.com/satz-rs/satz-plugin-structurizr).

@@ -67,12 +67,52 @@ struct Validator {
 }
 
 /// Validate in source order. The subset requires identifiers to be declared before use.
+///
+/// Identifiers are case-insensitive ASCII letters, digits, underscores and
+/// hyphens. Their scope is the whole workspace. An element without an explicit
+/// identifier has a generated key, but cannot be referenced by that key in DSL.
+///
+/// # Errors
+///
+/// Returns a [`Problem`] for invalid containment, duplicate declarations,
+/// unresolved references, invalid views or unsupported statements. The
+/// example below locates an unknown target in the original text.
+///
+/// ```
+/// use structurizr_parser::{parse, validate};
+///
+/// let source = "workspace {\nmodel {\nu = person User\nu -> missing\n}\n}";
+/// let document = parse(source)?;
+/// let problem = validate(&document).expect_err("missing was never declared");
+/// assert_eq!((problem.line, problem.column), (4, 6));
+/// assert!(source[problem.offset..].starts_with("missing"));
+/// # Ok::<(), structurizr_parser::Problem>(())
+/// ```
 pub fn validate(document: &Document) -> Result<Workspace> {
     validate_with_limits(document, Limits::default())
 }
 
-/// Resolve the model and its optional views, checking the supplied bounds
-/// as declarations are processed. Returns the first problem in source order.
+/// Resolve the workspace with inclusive limits on the resulting collections.
+///
+/// The defaults leave all three counts unrestricted. Set only the fields
+/// your application needs. Limit input bytes separately before parsing
+/// untrusted text, since the syntax tree already exists at this point.
+///
+/// ```
+/// use structurizr_parser::{parse, validate_with_limits, Limits};
+///
+/// let document = parse("workspace {\nmodel {\nperson A\nperson B\n}\n}")?;
+/// let limits = Limits { max_elements: 1, ..Limits::default() };
+/// let problem = validate_with_limits(&document, limits).expect_err("second person");
+/// assert_eq!(problem.line, 4);
+/// # Ok::<(), structurizr_parser::Problem>(())
+/// ```
+///
+/// # Errors
+///
+/// Returns the same errors as [`validate`], plus a [`Problem`] at the first
+/// declaration that exceeds a limit. A single arrow can add several
+/// relationships through containment.
 pub fn validate_with_limits(document: &Document, limits: Limits) -> Result<Workspace> {
     let mut validator = Validator {
         limits,
